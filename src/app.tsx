@@ -17,9 +17,10 @@ import {
   MoreScreen,
   NotesScreen,
   StaffScreen,
-  TasksScreen,
   TodayScreen,
 } from './screens/Main';
+import { TaskDetail, TaskEditor, TasksScreen } from './screens/Tasks';
+import { sweepOrphanAttachments } from './lib/taskStore';
 import { QuickAdd } from './screens/QuickAdd';
 import {
   AboutSettings,
@@ -76,6 +77,14 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
+  // بعد كل فتح: أمثلة الأقسام الجديدة (مرة واحدة)، وتنظيف المرفقات اليتيمة
+  useEffect(() => {
+    if (phase !== 'unlocked') return;
+    seedIfNeeded()
+      .then(sweepOrphanAttachments)
+      .catch((e) => console.error(e));
+  }, [phase]);
+
   const finishOnboarding = async () => {
     await seedIfNeeded();
     requestPersistence();
@@ -124,12 +133,20 @@ const UNDER_MORE = ['notes', 'directives', 'settings'];
 
 function Shell({ settings }: { settings: Settings }) {
   const path = useRoute();
-  const [top, sub] = path.split('/');
+  const [top, sub, sub2] = path.split('/');
 
   let screen;
   switch (top) {
     case 'tasks':
-      screen = <TasksScreen />;
+      screen = !sub ? (
+        <TasksScreen />
+      ) : sub === 'new' ? (
+        <TaskEditor key="new" settings={settings} />
+      ) : sub2 === 'edit' ? (
+        <TaskEditor key={sub + '/edit'} id={sub} settings={settings} />
+      ) : (
+        <TaskDetail key={sub} id={sub} />
+      );
       break;
     case 'events':
       screen = <EventsScreen />;

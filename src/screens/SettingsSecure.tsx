@@ -262,7 +262,7 @@ export function BackupSettings({ settings }: { settings: Settings }) {
           <div class="note">
             <Icon name="check" />
             <div>
-              آخر نسخة: <DateText iso={splitDateTime(last).date} /> · {formatTime(last)}
+              آخر نسخة: <DateText iso={splitDateTime(last).date} />، الساعة {formatTime(last)}
             </div>
           </div>
         ) : (
@@ -437,7 +437,7 @@ function ImportCard() {
           <dl class="kv">
             <dt>تاريخ النسخة</dt>
             <dd>
-              <DateText iso={splitDateTime(parsed.exportedAt).date} only="primary" /> · {formatTime(parsed.exportedAt)}
+              <DateText iso={splitDateTime(parsed.exportedAt).date} only="primary" />، الساعة {formatTime(parsed.exportedAt)}
             </dd>
             {(Object.keys(STORE_LABEL) as DataStoreName[])
               .filter((k) => counts[k])

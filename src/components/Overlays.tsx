@@ -97,8 +97,25 @@ export function Toast() {
   const t = useBox(toastBox);
   if (!t) return null;
   return (
-    <div class={'toast' + (t.tone === 'error' ? ' error' : '')} role="status" aria-live="polite" key={t.id}>
-      {t.text}
+    <div
+      class={'toast' + (t.tone === 'error' ? ' error' : '') + (t.action ? ' has-action' : '')}
+      role="status"
+      aria-live="polite"
+      key={t.id}
+    >
+      <span>{t.text}</span>
+      {t.action && (
+        <button
+          type="button"
+          class="toast-action"
+          onClick={() => {
+            toastBox.set(null);
+            t.action!.run();
+          }}
+        >
+          {t.action.label}
+        </button>
+      )}
     </div>
   );
 }
