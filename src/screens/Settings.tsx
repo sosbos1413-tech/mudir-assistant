@@ -15,6 +15,7 @@ import { countDemo, deleteDemo } from '../lib/seed';
 import { arCount, formatBytes, formatPhone } from '../lib/text';
 import { applyTheme } from '../lib/theme';
 import type { Office, Settings, Staff, Theme } from '../lib/types';
+import { isIOS, notifState, showNotification, type NotifState } from '../lib/notify';
 import { wipeEverything } from '../lib/wipe';
 import { confirmDialog, toast } from '../ui';
 
@@ -331,28 +332,23 @@ const LEADS = [
   { value: 1440, label: 'يوم' },
 ];
 
-type NotifState = 'unsupported' | NotificationPermission;
-
-function notifState(): NotifState {
-  return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
-}
-
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
 export function RemindersSettings({ settings }: { settings: Settings }) {
   const [perm, setPerm] = useState<NotifState>(notifState());
   const setLead = (k: 'taskMin' | 'eventMin', v: number) =>
     saveSettings({ reminderDefaults: { ...settings.reminderDefaults, [k]: v } });
 
+  const test = () =>
+    showNotification({
+      title: 'مساعد المدير العام',
+      body: settings.notifyPrivate ? 'لديك تذكير. افتح التطبيق لعرضه.' : 'هكذا تصلك التذكيرات.',
+      tag: 'test',
+      route: 'settings/reminders',
+    });
+
   const ask = async () => {
     const r = await Notification.requestPermission();
     setPerm(r);
-    if (r === 'granted') {
-      const opts: NotificationOptions = { body: 'هكذا تصلك التذكيرات.', lang: 'ar', dir: 'rtl', icon: 'icons/icon-192.png' };
-      const reg = await navigator.serviceWorker?.getRegistration();
-      if (reg) await reg.showNotification('مساعد المدير العام', opts);
-      else new Notification('مساعد المدير العام', opts);
-    }
+    if (r === 'granted') await test();
   };
 
   return (
@@ -372,7 +368,16 @@ export function RemindersSettings({ settings }: { settings: Settings }) {
             <Icon name="bell" />
             إشعارات الجوال
           </div>
-          {perm === 'granted' && <span class="pill ok" style={{ justifySelf: 'start' }}>مسموحة</span>}
+          {perm === 'granted' && (
+            <>
+              <span class="pill ok" style={{ justifySelf: 'start' }}>
+                مسموحة
+              </span>
+              <button class="btn secondary" onClick={test}>
+                إرسال إشعار تجريبي
+              </button>
+            </>
+          )}
           {perm === 'denied' && (
             <Note tone="warn">رُفضت الإشعارات. لتفعيلها افتح إعدادات الجوال ثم التطبيق أو المتصفح، واسمح بالإشعارات.</Note>
           )}
@@ -389,9 +394,17 @@ export function RemindersSettings({ settings }: { settings: Settings }) {
             </Note>
           )}
           <Note>
-            تظهر التذكيرات دائمًا عند فتح التطبيق. وإشعار الجوال يصل والتطبيق مفتوح أو في الخلفية القريبة. وللمواعيد المهمة استعمل
-            «إضافة إلى تقويم الجوال» (في المرحلة الثالثة) ليصلك التنبيه ولو كان التطبيق مغلقًا.
+            تظهر التذكيرات دائمًا عند فتح التطبيق. وإشعار الجوال يصل والتطبيق مفتوح أو في الخلفية القريبة، لأن التطبيق لا يستعمل أي
+            خادم خارجي. وللمواعيد المهمة افتح الموعد واختر «إضافة إلى تقويم الجوال»، ليصلك التنبيه ولو كان التطبيق مغلقًا.
           </Note>
+        </div>
+        <div class="card flush">
+          <Toggle
+            checked={settings.notifyPrivate}
+            onChange={(v) => saveSettings({ notifyPrivate: v })}
+            label="إخفاء التفاصيل في الإشعار"
+            hint="يظهر «لديك تذكير» فقط، دون عنوان المهمة أو الموعد، لأن الإشعار يظهر على شاشة قفل الجوال"
+          />
         </div>
         <div class="card flush">
           <Toggle

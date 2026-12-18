@@ -2,6 +2,7 @@
 // والتاريخ مع الوقت يُخزَّن ISO كاملًا.
 
 import { toArabicDigits } from './digits';
+import { arCount } from './text';
 
 export type ISODate = string;
 
@@ -113,6 +114,7 @@ export function formatDuration(min: number): string {
   }
   if (min > 60) {
     const h = Math.floor(min / 60);
+    if (min % 60 === 30) return `${formatDuration(h * 60)} ونصف`;
     return `${formatDuration(h * 60)} و${toArabicDigits(min % 60)} دقيقة`;
   }
   return `${toArabicDigits(min)} دقيقة`;
@@ -123,5 +125,31 @@ export function formatLead(min: number | null | undefined): string {
   if (!min) return 'بلا تذكير';
   if (min === 1440) return 'قبلها بيوم';
   if (min === 2880) return 'قبلها بيومين';
-  return `قبلها بـ${formatDuration(min)}`;
+  const d = formatDuration(min);
+  // «بـ» قبل الرقم وحده: «قبلها بـ١٥ دقيقة»، و«قبلها بساعة»
+  return /^[٠-٩]/.test(d) ? `قبلها بـ${d}` : `قبلها ب${d}`;
+}
+
+/** المدة بين وقتين بالكلمات: دقيقة، ٥ دقائق، ساعتين، ٣ أيام. */
+function spanText(ms: number): string {
+  const min = Math.round(ms / 60000);
+  if (min < 60) return arCount(min, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة');
+  const h = Math.round(min / 60);
+  if (h < 24) return arCount(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+  const d = Math.round(h / 24);
+  return arCount(d, 'يوم', 'يومين', 'أيام', 'يومًا');
+}
+
+/** «الآن»، «بعد ٢٠ دقيقة»، «قبل ساعتين». */
+export function relTime(target: string | number, now: number = Date.now()): string {
+  const t = typeof target === 'number' ? target : new Date(target).getTime();
+  const diff = t - now;
+  if (Math.abs(diff) < 60000) return 'الآن';
+  return (diff > 0 ? 'بعد ' : 'قبل ') + spanText(Math.abs(diff));
+}
+
+/** ٩:٣٠ ص – ١١:٠٠ ص */
+export function formatTimeRange(startISO: string, durationMin: number): string {
+  const end = new Date(new Date(startISO).getTime() + durationMin * 60000).toISOString();
+  return `${formatTime(startISO)} – ${formatTime(end)}`;
 }

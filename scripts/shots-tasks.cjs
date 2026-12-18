@@ -208,7 +208,7 @@ async function mainFlow(browser, files) {
   await page.locator('.att').first().click();
   await page.locator('.viewer img').waitFor();
   await shot(page, dir, '08-viewer');
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
 
   // ——— التأجيل ———
   await page.locator('.task-head').getByRole('button', { name: 'تأجيل' }).click();
@@ -287,7 +287,7 @@ async function mainFlow(browser, files) {
   await page.getByRole('heading', { name: 'تأجيل المهمة' }).waitFor();
   check('السحب باللمس لليمين يفتح التأجيل', true);
   check('السحب لا يفتح صفحة المهمة', (await page.locator('.task-head').count()) === 0);
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
 
   // سحب رأسي: لا إنجاز ولا تأجيل
   const vbox = await boxOf(contracts);
@@ -349,7 +349,7 @@ async function mainFlow(browser, files) {
   // ——— التوجيه ومهمته ———
   await page.getByRole('button', { name: 'إضافة سريعة' }).click();
   check('الإضافة السريعة تبدأ من اختيار النوع بعد «كل الحقول»', await page.getByRole('button', { name: 'توجيه لموظف', exact: true }).isVisible());
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
   await quickAdd(page, 'توجيه لموظف');
   await page.locator('.sheet select').selectOption({ label: 'مثال: سالم الباحث' });
   await page.locator('.sheet textarea').fill('إعداد تقرير عن المعاملات المتأخرة لدى مكتب الصومال');
@@ -395,7 +395,7 @@ async function mainFlow(browser, files) {
   await page.locator('.task-head').waitFor();
   await page.locator('.task-head').getByRole('button', { name: 'تأجيل' }).click();
   await shot(page, dark, '04-postpone');
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
   await openSettings(page, 'المظهر والتقويم');
   await page.getByRole('radio', { name: 'نهاري' }).click();
 

@@ -7,21 +7,12 @@ import { Header } from '../components/Header';
 import { Icon, type IconName } from '../components/Icon';
 import { gregLong, hijriLong } from '../lib/compound';
 import { all, remove } from '../lib/db';
-import {
-  diffDays,
-  formatDuration,
-  formatTime,
-  greeting,
-  relativeDayLabel,
-  splitDateTime,
-  todayISO,
-  weekdayName,
-  type ISODate,
-} from '../lib/dates';
+import { diffDays, formatTime, formatTimeRange, greeting, splitDateTime, todayISO, weekdayName } from '../lib/dates';
 import { useAll, useLive } from '../lib/live';
 import { go } from '../lib/router';
 import { arCount, formatPhone } from '../lib/text';
 import type { Settings, Staff, Task } from '../lib/types';
+import { RemindersCard } from './Reminders';
 import { PriorityPill } from './Tasks';
 import { confirmDialog, lockNow, toast } from '../ui';
 
@@ -88,7 +79,13 @@ export function TodayScreen({ settings }: { settings: Settings }) {
         at: e.startAt,
         title: e.title,
         icon: 'calendar' as IconName,
-        sub: <span>موعد لمدة {formatDuration(e.durationMin)}</span>,
+        route: 'events/' + e.id,
+        sub: (
+          <>
+            <span>{formatTimeRange(e.startAt, e.durationMin)}</span>
+            {e.place && <span>{e.place}</span>}
+          </>
+        ),
       })),
     ...(tasks ?? [])
       .filter((t) => isOpen(t) && t.dueAt && splitDateTime(t.dueAt).date === today)
@@ -140,6 +137,7 @@ export function TodayScreen({ settings }: { settings: Settings }) {
             </button>
           </div>
         )}
+        <RemindersCard />
         <section class="card flush" aria-label="برنامج اليوم">
           <div class="card-title" style={{ padding: '14px 16px 0' }}>
             <Icon name="clock" />
@@ -160,61 +158,6 @@ export function TodayScreen({ settings }: { settings: Settings }) {
           )}
         </section>
         <Note>بطاقات «تحتاج قرارك» و«متأخر» و«غدًا» ونسبة إنجاز الأسبوع تأتي في المرحلة الرابعة.</Note>
-      </main>
-    </>
-  );
-}
-
-// ——— المواعيد (عرض مبدئي) ———
-
-export function EventsScreen() {
-  const events = useAll('events');
-  const today = todayISO();
-  const upcoming = (events ?? [])
-    .filter((e) => splitDateTime(e.startAt).date >= today)
-    .sort((a, b) => a.startAt.localeCompare(b.startAt));
-  const groups = new Map<ISODate, typeof upcoming>();
-  for (const e of upcoming) {
-    const d = splitDateTime(e.startAt).date;
-    groups.set(d, [...(groups.get(d) ?? []), e]);
-  }
-  return (
-    <>
-      <Header title="المواعيد والاجتماعات" />
-      <main class="content">
-        <Note>عرض مبدئي. تفاصيل الاجتماع والمحضر والقرارات والعرض اليومي والأسبوعي والشهري تأتي في المرحلة الثالثة.</Note>
-        {events === undefined ? null : upcoming.length ? (
-          [...groups.entries()].map(([date, list]) => (
-            <section key={date}>
-              <div class="section-title" style={{ marginBottom: '8px' }}>
-                {relativeDayLabel(date) ? `${relativeDayLabel(date)}، ` : ''}
-                <DateText iso={date} weekday />
-              </div>
-              <div class="card flush">
-                <ul class="list">
-                  {list.map((e) => (
-                    <li key={e.id}>
-                      <div class="row">
-                        <span class="time">{formatTime(e.startAt)}</span>
-                        <span class="row-main">
-                          <span class="row-title">{e.title}</span>
-                          <span class="row-sub">
-                            {formatDuration(e.durationMin)}
-                            <DemoPill demo={e.demo} />
-                          </span>
-                        </span>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </section>
-          ))
-        ) : (
-          <Empty icon="calendar" title="لا مواعيد قادمة">
-            اضغط زر «+» لإضافة موعد.
-          </Empty>
-        )}
       </main>
     </>
   );

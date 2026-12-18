@@ -73,6 +73,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
+        // لمس إشعار التذكير يفتح الصفحة المعنية
+        importScripts: ['sw-reminders.js'],
       },
     }),
   ],

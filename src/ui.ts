@@ -59,6 +59,15 @@ export interface TaskDraft {
 }
 export const taskDraftBox = new Box<TaskDraft | null>(null);
 
+/** ما كُتب في الإضافة السريعة للموعد، يُنقل إلى نموذجه الكامل. */
+export interface EventDraft {
+  title: string;
+  date: string;
+  time: string;
+  duration: number;
+}
+export const eventDraftBox = new Box<EventDraft | null>(null);
+
 // ——— تحديث التطبيق ———
 export const updateBox = new Box<null | (() => void)>(null);
 

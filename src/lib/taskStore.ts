@@ -43,6 +43,13 @@ export async function deleteTask(id: string): Promise<void> {
     const d = await get('directives', t.source.id);
     if (d && d.taskId === id) await put('directives', { ...d, taskId: null });
   }
+  if (t?.source?.type === 'event') {
+    // القرار يعود قابلًا للتحويل إلى مهمة من جديد
+    const e = await get('events', t.source.id);
+    if (e && e.decisions.some((x) => x.taskId === id)) {
+      await put('events', { ...e, decisions: e.decisions.map((x) => (x.taskId === id ? { ...x, taskId: null } : x)) });
+    }
+  }
 }
 
 // ——— المرفقات ———
@@ -53,16 +60,19 @@ export async function attachmentsFor(ownerId: string): Promise<Attachment[]> {
   return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** يحفظ مرفقًا للمهمة. المهمة الجديدة قد لا تكون حُفظت بعد؛ تُضم المرفقات إليها عند حفظها. */
-export async function addAttachment(taskId: string, blob: Blob, name: string): Promise<Attachment> {
+export type AttachmentOwner = 'task' | 'event';
+
+/** يحفظ مرفقًا لمهمة أو موعد. السجل الجديد قد لا يكون حُفظ بعد؛ تُضم المرفقات إليه عند حفظه. */
+export async function addAttachment(ownerId: string, blob: Blob, name: string, ownerType: AttachmentOwner = 'task'): Promise<Attachment> {
   const att = await put('attachments', {
     blob,
     mime: blob.type || 'application/octet-stream',
     name,
     size: blob.size,
-    owner: { type: 'task', id: taskId },
+    owner: { type: ownerType, id: ownerId },
   });
-  const t = await get('tasks', taskId);
+  if (ownerType !== 'task') return att;
+  const t = await get('tasks', ownerId);
   if (t && !t.attachmentIds.includes(att.id)) {
     await put('tasks', { ...t, attachmentIds: [...t.attachmentIds, att.id], log: [...t.log, { at: att.createdAt, text: `أُضيف مرفق: ${name}` }] });
   }

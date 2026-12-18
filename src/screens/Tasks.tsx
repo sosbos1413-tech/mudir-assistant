@@ -588,6 +588,8 @@ function LogList({ t }: { t: Task }) {
 
 export function TaskDetail({ id }: { id: string }) {
   const t = useLive(async () => (await get('tasks', id)) ?? null, ['tasks'], [id]);
+  const sourceEventId = t?.source?.type === 'event' ? t.source.id : null;
+  const sourceEvent = useLive(async () => (sourceEventId ? ((await get('events', sourceEventId)) ?? null) : null), ['events'], [sourceEventId]);
   const lookups = useLookups();
   const [postponing, setPostponing] = useState(false);
   const [stepText, setStepText] = useState('');
@@ -738,6 +740,20 @@ export function TaskDetail({ id }: { id: string }) {
               <>
                 <dt>المصدر</dt>
                 <dd>توجيه من المدير</dd>
+              </>
+            )}
+            {t.source?.type === 'event' && (
+              <>
+                <dt>المصدر</dt>
+                <dd>
+                  {sourceEvent ? (
+                    <button type="button" class="link-btn" onClick={() => go('events/' + sourceEvent.id)}>
+                      قرار اجتماع: {sourceEvent.title}
+                    </button>
+                  ) : (
+                    'قرار اجتماع (حُذف الاجتماع)'
+                  )}
+                </dd>
               </>
             )}
           </dl>
@@ -1143,7 +1159,7 @@ function EditorForm({ task, settings }: { task: Task | null; settings: Settings 
               <Field label="الوقت (اختياري)" hint={d.time ? undefined : 'بلا وقت: تُستحق خلال اليوم'}>
                 <input class="input" type="time" value={d.time} onInput={(e) => set('time', e.currentTarget.value)} />
               </Field>
-              <Group label="التذكير قبل الموعد" hint="تصل تنبيهات التذكير من المرحلة الثالثة.">
+              <Group label="التذكير قبل الموعد" hint="يظهر عند فتح التطبيق، ويصلك إشعارًا إن سمحت بالإشعارات.">
                 <Segmented label="التذكير قبل الموعد" block value={d.remind} options={REMIND_OPTIONS} onChange={(v) => set('remind', v)} />
               </Group>
             </>

@@ -164,6 +164,7 @@ export function defaultSettings(): Settings {
     theme: 'system',
     primaryCal: 'hijri',
     reminderDefaults: { taskMin: 60, eventMin: 30 },
+    notifyPrivate: false,
     backupReminder: true,
     lastBackupAt: null,
     lastWeeklySummaryAt: null,
