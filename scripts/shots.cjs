@@ -27,6 +27,15 @@ const {
 
 const OUT = path.join(root, 'screenshots', 'phase1');
 
+/** فتح القفل يعرض نافذة التذكيرات إن حان شيء (يتوقف على وقت التشغيل الفعلي): تُغلق إن ظهرت. */
+async function dismissReminders(page) {
+  const sheet = page.getByRole('dialog', { name: 'التذكيرات' });
+  if (await sheet.waitFor({ timeout: 2500 }).then(() => true, () => false)) {
+    await sheet.getByRole('button', { name: 'إغلاق', exact: true }).click();
+    await sheet.waitFor({ state: 'detached' });
+  }
+}
+
 async function mainFlow(browser) {
   const dir = path.join(OUT, 'iphone');
   const context = await browser.newContext({ ...devices['iPhone 13'], locale: 'ar-SA', timezoneId: 'Asia/Riyadh' });
@@ -105,7 +114,7 @@ async function mainFlow(browser) {
   await save(page, 'حُفظ التوجيه وأُسند إلى الموظف');
 
   await page.goto(URL + '#/today');
-  await page.getByText('اعتماد محضر لجنة المشتريات').waitFor();
+  await page.locator('section[aria-label="برنامج اليوم"]').getByText('اعتماد محضر لجنة المشتريات').waitFor();
   check('شاشة اليوم تعرض الموعد والمهمة المستحقة اليوم', (await page.getByText('اجتماع لجنة المشاريع').count()) > 0);
   await shot(page, dir, '08-today');
 
@@ -116,7 +125,14 @@ async function mainFlow(browser) {
   await shot(page, dir, '09-tasks');
   await checkCompounds(page, 'المهام');
 
+  // المواعيد تفتح على الأسبوع الحالي؛ زيارة الوفد في ٥ يناير ٢٠٢٧م، فيُنتقل إليها بعرض الشهر
   await nav(page, 'المواعيد');
+  await page.getByRole('tab', { name: 'شهر', exact: true }).click();
+  await page.getByRole('radio', { name: 'ميلادي' }).click();
+  const title = page.locator('.period-title strong');
+  const dir2 = new Date() < new Date(2027, 0, 1) ? 'التالي' : 'السابق';
+  for (let i = 0; i < 36 && (await title.textContent()) !== 'يناير ٢٠٢٧م'; i++) await page.getByRole('button', { name: dir2 }).click();
+  await page.locator('.md[aria-label*="٢٧ رجب ١٤٤٨"]').click();
   await page.getByText('زيارة وفد مكتب تشاد').waitFor();
   await shot(page, dir, '10-events');
   await checkCompounds(page, 'المواعيد');
@@ -206,6 +222,7 @@ async function mainFlow(browser) {
   await page.reload();
   await page.getByRole('heading', { name: 'المزيد' }).waitFor({ timeout: 8000 });
   check('الفتح بالبصمة (مصادقة افتراضية) بعد إعادة التحميل', true);
+  await dismissReminders(page);
 
   // ——— الرمز: إيقاف البصمة ثم القفل اليدوي ———
   await openSettings(page, 'القفل');
@@ -220,6 +237,7 @@ async function mainFlow(browser) {
   await typePin(page, PIN);
   await page.getByRole('heading', { name: 'القفل' }).waitFor();
   check('الرمز الصحيح يفتح', true);
+  await dismissReminders(page);
 
   // ——— الوضع الليلي ———
   const dark = path.join(OUT, 'iphone-dark');
@@ -232,7 +250,7 @@ async function mainFlow(browser) {
   await page.getByRole('button', { name: 'إضافة سريعة' }).click();
   await page.getByRole('button', { name: 'مهمة', exact: true }).click();
   await shot(page, dark, '03-quickadd-task');
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
   await nav(page, 'المهام');
   await shot(page, dark, '04-tasks');
   await page.goto(URL + '#/more');
@@ -274,7 +292,7 @@ async function androidFlow(browser) {
   await shot(page, dir, '02-quickadd');
   await page.getByRole('button', { name: 'موعد', exact: true }).click();
   await shot(page, dir, '03-event-form');
-  await page.getByRole('button', { name: 'إغلاق' }).click();
+  await page.getByRole('button', { name: 'إغلاق', exact: true }).click();
   await nav(page, 'المزيد');
   await shot(page, dir, '04-more');
   await openSettings(page, 'القفل');
@@ -331,6 +349,7 @@ async function bidiProof(browser) {
     );
   } catch (e) {
     check('اكتمل السيناريو', false, e.message.split('\n')[0]);
+    console.log(e.stack.split('\n').filter((l) => l.includes('shots.cjs')).join('\n'));
   } finally {
     await browser.close();
     server.kill();

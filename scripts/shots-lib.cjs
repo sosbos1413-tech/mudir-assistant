@@ -49,9 +49,12 @@ async function shot(page, dir, name, opts = {}) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(`لا تمرير أفقي: ${tag}`, overflow <= 0, overflow > 0 ? `${overflow}px` : '');
   // شاشات القفل يجب أن تتسع كاملة دون تمرير
-  const lockOverflow = await page.evaluate(() =>
-    document.querySelector('main.lock') ? document.documentElement.scrollHeight - window.innerHeight : 0,
-  );
+  // القفل طبقة ثابتة فوق التطبيق: يُقاس تمريرها هي (والتطبيق تحتها قد يكون طويلًا)
+  const lockOverflow = await page.evaluate(() => {
+    if (!document.querySelector('main.lock')) return 0;
+    const layer = document.querySelector('.lock-layer');
+    return layer ? layer.scrollHeight - layer.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+  });
   if (await page.locator('main.lock').count()) {
     check(`شاشة القفل تتسع دون تمرير: ${tag}`, lockOverflow <= 0, lockOverflow > 0 ? `${lockOverflow}px` : '');
   }

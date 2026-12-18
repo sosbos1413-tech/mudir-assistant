@@ -36,14 +36,17 @@ describe('الأمثلة والقيم الافتراضية', () => {
   it('تُزرع مرة واحدة وتُحذف الأمثلة فقط', async () => {
     await seedIfNeeded();
     expect((await all('offices')).map((o) => o.name).sort()).toEqual([...DEFAULT_OFFICES].sort());
-    // موظفان ومهمتان
-    expect(await countDemo()).toBe(4);
+    // موظفان ومهمتان وموعدان
+    expect(await countDemo()).toBe(6);
+    const demoEvents = await all('events');
+    expect(demoEvents.every((e) => e.demo && e.title.startsWith('مثال'))).toBe(true);
+    expect(demoEvents.some((e) => e.minutes && e.decisions.length === 2)).toBe(true);
     const demoTasks = await all('tasks');
     expect(demoTasks.every((t) => t.demo && t.title.startsWith('مثال'))).toBe(true);
     const salem = (await all('staff')).find((s) => s.name === 'مثال: سالم الباحث')!;
     // المسؤول ثابت مهما كان ترتيب المعرّفات العشوائية
     expect(demoTasks.find((t) => t.assigneeId)!.assigneeId).toBe(salem.id);
-    expect(await deleteDemo()).toBe(4);
+    expect(await deleteDemo()).toBe(6);
     await seedIfNeeded();
     expect(await countDemo()).toBe(0);
     expect((await all('offices')).length).toBe(DEFAULT_OFFICES.length);
@@ -55,7 +58,9 @@ describe('الأمثلة والقيم الافتراضية', () => {
     await put('staff', { name: 'خالد', active: true });
     await seedIfNeeded();
     expect(await all('tasks')).toHaveLength(0);
+    expect(await all('events')).toHaveLength(0);
     expect((await getSettings()).seeded.tasks).toBe(true);
+    expect((await getSettings()).seeded.events).toBe(true);
   });
 
   it('من أبقى أمثلة المرحلة الأولى تُضاف له أمثلة المهام مسندة لموظف المثال', async () => {

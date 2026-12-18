@@ -11,7 +11,7 @@ import { newId, nowISO, put } from '../lib/db';
 import { useAll } from '../lib/live';
 import { go } from '../lib/router';
 import type { Priority, Settings } from '../lib/types';
-import { quickAddBox, taskDraftBox, toast } from '../ui';
+import { eventDraftBox, quickAddBox, taskDraftBox, toast } from '../ui';
 import { useBox } from '../lib/box';
 
 type Kind = 'task' | 'event' | 'note' | 'directive';
@@ -224,6 +224,21 @@ function EventForm({ id, onDone, settings }: FormProps) {
           onChange={setDuration}
         />
       </Group>
+      <button
+        type="button"
+        class="btn ghost"
+        onClick={() => {
+          eventDraftBox.set({ title, date, time, duration });
+          quickAddBox.set(false);
+          go('events/new');
+        }}
+      >
+        <Icon name="sliders" />
+        كل الحقول
+      </button>
+      <span class="field-hint" style={{ marginTop: '-12px', textAlign: 'center' }}>
+        المكان، والحضور، وجدول الأعمال، والتذكير
+      </span>
     </form>
   );
 }

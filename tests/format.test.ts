@@ -83,6 +83,8 @@ describe('أدوات التاريخ', () => {
     expect(formatTime(new Date(2026, 11, 17, 9, 30).toISOString())).toBe('٩:٣٠ ص');
     expect(formatDuration(30)).toBe('نصف ساعة');
     expect(formatDuration(120)).toBe('ساعتان');
-    expect(formatDuration(90)).toBe('ساعة و٣٠ دقيقة');
+    expect(formatDuration(90)).toBe('ساعة ونصف');
+    expect(formatDuration(150)).toBe('ساعتان ونصف');
+    expect(formatDuration(75)).toBe('ساعة و١٥ دقيقة');
   });
 });

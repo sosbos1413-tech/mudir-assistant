@@ -47,7 +47,15 @@ export interface SourceRef {
   id: string;
 }
 
-export interface Task extends BaseRec {
+/** حالة التذكير: أُغلق عند وقت إطلاق معيّن، أو أُجّل إلى وقت. يتجدد تلقائيًا إن تغيّر الموعد. */
+export interface ReminderState {
+  /** وقت الإطلاق (ISO) الذي أغلقه المدير بـ«تم» */
+  remindAck?: string | null;
+  /** «ذكّرني لاحقًا»: يخص وقت إطلاق بعينه */
+  snooze?: { fireAt: string; until: string } | null;
+}
+
+export interface Task extends BaseRec, ReminderState {
   title: string;
   txnNo?: string;
   txnDate?: ISODate | null;
@@ -76,7 +84,7 @@ export interface Decision {
   taskId?: string | null;
 }
 
-export interface EventRec extends BaseRec {
+export interface EventRec extends BaseRec, ReminderState {
   title: string;
   startAt: string;
   durationMin: number;
@@ -158,6 +166,8 @@ export interface Settings {
   theme: Theme;
   primaryCal: PrimaryCal;
   reminderDefaults: { taskMin: number; eventMin: number };
+  /** إشعار الجوال بلا عنوان المهمة أو الموعد (يظهر على شاشة القفل) */
+  notifyPrivate: boolean;
   backupReminder: boolean;
   lastBackupAt?: string | null;
   lastWeeklySummaryAt?: string | null;

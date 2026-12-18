@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isImage, isPdf, prepareImage } from '../lib/images';
 import { useLive } from '../lib/live';
-import { addAttachment, attachmentsFor, MAX_ATTACHMENT_BYTES, removeAttachment } from '../lib/taskStore';
+import { addAttachment, attachmentsFor, MAX_ATTACHMENT_BYTES, removeAttachment, type AttachmentOwner } from '../lib/taskStore';
 import { formatBytes } from '../lib/text';
 import type { Attachment } from '../lib/types';
 import { confirmDialog, toast } from '../ui';
@@ -87,8 +87,8 @@ function Viewer({ att, onClose }: { att: Attachment; onClose: () => void }) {
   );
 }
 
-/** قسم المرفقات. ownerId قد يكون معرّف مهمة لم تُحفظ بعد. */
-export function Attachments({ ownerId }: { ownerId: string }) {
+/** قسم المرفقات. ownerId قد يكون معرّف مهمة أو موعد لم يُحفظ بعد. */
+export function Attachments({ ownerId, ownerType = 'task' }: { ownerId: string; ownerType?: AttachmentOwner }) {
   const list = useLive(() => attachmentsFor(ownerId), ['attachments'], [ownerId]);
   const [open, setOpen] = useState<Attachment | null>(null);
   const [busy, setBusy] = useState(false);
@@ -112,7 +112,7 @@ export function Attachments({ ownerId }: { ownerId: string }) {
           toast(`«${f.name}» أكبر من ٢٥ ميغابايت`, 'error');
           continue;
         }
-        await addAttachment(ownerId, blob, name);
+        await addAttachment(ownerId, blob, name, ownerType);
         added++;
       }
       if (added) toast(added === 1 ? 'أُضيف المرفق' : 'أُضيفت المرفقات');

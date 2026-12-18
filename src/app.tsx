@@ -11,9 +11,10 @@ import { seedIfNeeded } from './lib/seed';
 import { applyTheme } from './lib/theme';
 import type { Settings } from './lib/types';
 import { LockScreen, Onboarding } from './screens/Lock';
+import { EventDetail, EventEditor, EventsScreen } from './screens/Events';
+import { ReminderEngine, RemindersSheet } from './screens/Reminders';
 import {
   DirectivesScreen,
-  EventsScreen,
   MoreScreen,
   NotesScreen,
   StaffScreen,
@@ -77,9 +78,13 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // بعد كل فتح: أمثلة الأقسام الجديدة (مرة واحدة)، وتنظيف المرفقات اليتيمة
+  // أول فتح للقفل في الجلسة: أمثلة الأقسام الجديدة (مرة واحدة)، وتنظيف المرفقات اليتيمة.
+  // التنظيف مرة واحدة فقط: بعدها قد يكون نموذج جديد مفتوحًا تحت القفل ومعه مرفقات لم تُحفظ.
+  const [hasUnlocked, setHasUnlocked] = useState(false);
   useEffect(() => {
     if (phase !== 'unlocked') return;
+    if (hasUnlocked) return;
+    setHasUnlocked(true);
     seedIfNeeded()
       .then(sweepOrphanAttachments)
       .catch((e) => console.error(e));
@@ -110,12 +115,26 @@ export function App() {
         </div>
       </main>
     );
-  } else if (phase === 'onboarding') {
-    body = <Onboarding onDone={finishOnboarding} />;
-  } else if (phase === 'locked') {
-    body = <LockScreen settings={settings} />;
   } else {
-    body = <Shell settings={settings} />;
+    // القفل طبقة فوق التطبيق، فلا تضيع النماذج المفتوحة عند القفل التلقائي
+    const keepShell = phase === 'unlocked' || (phase === 'locked' && hasUnlocked);
+    const hidden = phase !== 'unlocked';
+    body = (
+      <>
+        {keepShell && (
+          <div class="app-host" inert={hidden} aria-hidden={hidden ? 'true' : undefined}>
+            <Shell settings={settings} />
+          </div>
+        )}
+        {phase === 'onboarding' && <Onboarding onDone={finishOnboarding} />}
+        {phase === 'locked' && (
+          <div class="lock-layer">
+            <LockScreen settings={settings} />
+          </div>
+        )}
+        {(phase === 'locked' || phase === 'unlocked') && <ReminderEngine settings={settings} phase={phase} />}
+      </>
+    );
   }
 
   return (
@@ -149,7 +168,15 @@ function Shell({ settings }: { settings: Settings }) {
       );
       break;
     case 'events':
-      screen = <EventsScreen />;
+      screen = !sub ? (
+        <EventsScreen />
+      ) : sub === 'new' ? (
+        <EventEditor key="new" settings={settings} />
+      ) : sub2 === 'edit' ? (
+        <EventEditor key={sub + '/edit'} id={sub} settings={settings} />
+      ) : (
+        <EventDetail key={sub} id={sub} />
+      );
       break;
     case 'staff':
       screen = <StaffScreen />;
@@ -177,6 +204,7 @@ function Shell({ settings }: { settings: Settings }) {
       <Fab />
       <BottomNav active={tab} />
       <QuickAdd settings={settings} />
+      <RemindersSheet />
     </div>
   );
 }

@@ -4,7 +4,7 @@
 import { addDays, combineDateTime, endOfDayISO, todayISO } from './dates';
 import { all, getSettings, newId, openAppDB, emitChange, putMany, saveSettings } from './db';
 import { sweepOrphanAttachments } from './taskStore';
-import { DATA_STORES, type Office, type Staff, type Task } from './types';
+import { DATA_STORES, type EventRec, type Office, type Staff, type Task } from './types';
 
 export const DEFAULT_OFFICES = [
   'السودان',
@@ -96,6 +96,42 @@ const SEEDERS: Record<string, () => Promise<void>> = {
     ];
     await putMany('tasks', recs);
   },
+  async events() {
+    const today = todayISO();
+    const staff = (await all('staff')).filter((s) => s.demo).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const names = staff.map((s) => s.name);
+    const recs: NewRec<EventRec>[] = [
+      {
+        title: 'مثال: اجتماع لجنة متابعة المكاتب الخارجية',
+        startAt: combineDateTime(addDays(today, 1), '09:30'),
+        durationMin: 90,
+        place: 'قاعة الاجتماعات، الدور الثالث',
+        attendees: [...names, 'مدير الشؤون المالية'],
+        agenda: 'مراجعة تقارير المكاتب للربع الثالث\nميزانية الربع القادم\nخطة زيارة مكتب تشاد',
+        bring: 'تقرير الربع الثالث، وجدول الميزانية المقترحة',
+        remindBefore: 30,
+        decisions: [],
+        demo: true,
+      },
+      {
+        title: 'مثال: لقاء وفد مكتب جيبوتي',
+        startAt: combineDateTime(addDays(today, -2), '11:00'),
+        durationMin: 60,
+        place: 'مكتب المدير',
+        attendees: ['رئيس مكتب جيبوتي', ...names.slice(0, 1)],
+        agenda: 'احتياجات المكتب للعام القادم',
+        remindBefore: 30,
+        minutes:
+          'عرض الوفد احتياجات المكتب من الكوادر والتجهيزات، واتُّفق على دراسة الطلب ضمن ميزانية العام القادم.\nمثال توضيحي؛ يُحذف من الإعدادات ← بيانات الأمثلة.',
+        decisions: [
+          { id: newId(), text: 'إعداد دراسة باحتياجات مكتب جيبوتي من الكوادر', taskId: null },
+          { id: newId(), text: 'الرد على الوفد خلال أسبوعين', taskId: null },
+        ],
+        demo: true,
+      },
+    ];
+    await putMany('events', recs);
+  },
 };
 
 /** حذف المدير الأمثلة سابقًا؟ (فلا تُضاف أمثلة الأقسام الجديدة) */
@@ -106,7 +142,7 @@ async function demosCleared(seeded: Record<string, boolean>): Promise<boolean> {
 }
 
 /** أقسام كل ما يُزرع فيها أمثلة (لا قيم افتراضية). */
-const DEMO_ONLY = new Set(['staff', 'tasks']);
+const DEMO_ONLY = new Set(['staff', 'tasks', 'events']);
 
 export async function seedIfNeeded(): Promise<void> {
   const s = await getSettings();
