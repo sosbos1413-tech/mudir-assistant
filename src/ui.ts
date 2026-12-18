@@ -2,25 +2,34 @@
 
 import { createContext } from 'preact';
 import { Box } from './lib/box';
-import type { PrimaryCal } from './lib/types';
+import type { PrimaryCal, Priority } from './lib/types';
 
 // ——— رسالة قصيرة ———
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
 export interface ToastMsg {
   id: number;
   text: string;
   tone: 'ok' | 'error';
+  action?: ToastAction;
 }
 export const toastBox = new Box<ToastMsg | null>(null);
 let toastSeq = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-export function toast(text: string, tone: ToastMsg['tone'] = 'ok') {
+/** رسالة قصيرة، مع زر اختياري مثل «تراجع» (تبقى مدة أطول حتى يُلحق بها). */
+export function toast(text: string, tone: ToastMsg['tone'] = 'ok', action?: ToastAction) {
   const id = ++toastSeq;
-  toastBox.set({ id, text, tone });
+  toastBox.set({ id, text, tone, action });
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    if (toastBox.value?.id === id) toastBox.set(null);
-  }, 3200);
+  toastTimer = setTimeout(
+    () => {
+      if (toastBox.value?.id === id) toastBox.set(null);
+    },
+    action ? 6000 : 3200,
+  );
 }
 
 // ——— حوار تأكيد ———
@@ -39,6 +48,16 @@ export function confirmDialog(o: ConfirmOpts): Promise<boolean> {
 
 // ——— الإضافة السريعة ———
 export const quickAddBox = new Box(false);
+
+/** ما كُتب في الإضافة السريعة، يُنقل إلى نموذج المهمة الكامل. */
+export interface TaskDraft {
+  title: string;
+  date: string;
+  time: string;
+  priority: Priority;
+  assignee: string;
+}
+export const taskDraftBox = new Box<TaskDraft | null>(null);
 
 // ——— تحديث التطبيق ———
 export const updateBox = new Box<null | (() => void)>(null);

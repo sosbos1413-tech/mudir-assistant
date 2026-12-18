@@ -36,11 +36,35 @@ describe('الأمثلة والقيم الافتراضية', () => {
   it('تُزرع مرة واحدة وتُحذف الأمثلة فقط', async () => {
     await seedIfNeeded();
     expect((await all('offices')).map((o) => o.name).sort()).toEqual([...DEFAULT_OFFICES].sort());
-    expect(await countDemo()).toBe(2);
-    expect(await deleteDemo()).toBe(2);
+    // موظفان ومهمتان
+    expect(await countDemo()).toBe(4);
+    const demoTasks = await all('tasks');
+    expect(demoTasks.every((t) => t.demo && t.title.startsWith('مثال'))).toBe(true);
+    const salem = (await all('staff')).find((s) => s.name === 'مثال: سالم الباحث')!;
+    // المسؤول ثابت مهما كان ترتيب المعرّفات العشوائية
+    expect(demoTasks.find((t) => t.assigneeId)!.assigneeId).toBe(salem.id);
+    expect(await deleteDemo()).toBe(4);
     await seedIfNeeded();
     expect(await countDemo()).toBe(0);
     expect((await all('offices')).length).toBe(DEFAULT_OFFICES.length);
+  });
+
+  it('من حذف أمثلة المرحلة الأولى لا تظهر له أمثلة المهام', async () => {
+    // حالة مستخدم المرحلة الأولى: زُرعت الجهات والموظفون ثم حُذفت الأمثلة
+    await saveSettings({ seeded: { offices: true, staff: true } });
+    await put('staff', { name: 'خالد', active: true });
+    await seedIfNeeded();
+    expect(await all('tasks')).toHaveLength(0);
+    expect((await getSettings()).seeded.tasks).toBe(true);
+  });
+
+  it('من أبقى أمثلة المرحلة الأولى تُضاف له أمثلة المهام مسندة لموظف المثال', async () => {
+    await saveSettings({ seeded: { offices: true, staff: true } });
+    const s = await put('staff', { name: 'مثال: سالم', active: true, demo: true });
+    await seedIfNeeded();
+    const tasks = await all('tasks');
+    expect(tasks).toHaveLength(2);
+    expect(tasks.some((t) => t.assigneeId === s.id)).toBe(true);
   });
 });
 

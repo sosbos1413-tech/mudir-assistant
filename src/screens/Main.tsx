@@ -2,7 +2,6 @@
 
 import type { ComponentChildren } from 'preact';
 import { DateText } from '../components/Compound';
-import { Due } from '../components/Due';
 import { DemoPill, Empty, Note, Row } from '../components/Form';
 import { Header } from '../components/Header';
 import { Icon, type IconName } from '../components/Icon';
@@ -22,15 +21,11 @@ import {
 import { useAll, useLive } from '../lib/live';
 import { go } from '../lib/router';
 import { arCount, formatPhone } from '../lib/text';
-import { PRIORITY_LABEL, type Priority, type Settings, type Staff, type Task } from '../lib/types';
+import type { Settings, Staff, Task } from '../lib/types';
+import { PriorityPill } from './Tasks';
 import { confirmDialog, lockNow, toast } from '../ui';
 
 const isOpen = (t: Task) => t.status !== 'done' && t.status !== 'cancelled';
-
-export function PriorityPill({ p }: { p: Priority }) {
-  if (p === 'normal') return null;
-  return <span class={'pill ' + (p === 'urgent2' ? 'danger' : 'warn')}>{PRIORITY_LABEL[p]}</span>;
-}
 
 function staffName(staff: Staff[] | undefined, id: string | null | undefined): string {
   if (!id) return 'أنا';
@@ -39,12 +34,35 @@ function staffName(staff: Staff[] | undefined, id: string | null | undefined): s
 
 // ——— اليوم ———
 
+function ProgramRow({ it }: { it: ProgramItem }) {
+  const inner = (
+    <>
+      <span class="time">{it.at ? formatTime(it.at) : 'خلال اليوم'}</span>
+      <span class="row-main">
+        <span class="row-title">{it.title}</span>
+        {it.sub && <span class="row-sub">{it.sub}</span>}
+      </span>
+      <span class="row-end">
+        <Icon name={it.icon} />
+      </span>
+    </>
+  );
+  return it.route ? (
+    <button type="button" class="row" onClick={() => go(it.route!)}>
+      {inner}
+    </button>
+  ) : (
+    <div class="row">{inner}</div>
+  );
+}
+
 interface ProgramItem {
   key: string;
   at: string | null;
   title: string;
   icon: IconName;
   sub?: ComponentChildren;
+  route?: string;
 }
 
 export function TodayScreen({ settings }: { settings: Settings }) {
@@ -70,7 +88,7 @@ export function TodayScreen({ settings }: { settings: Settings }) {
         at: e.startAt,
         title: e.title,
         icon: 'calendar' as IconName,
-        sub: <span>موعد · {formatDuration(e.durationMin)}</span>,
+        sub: <span>موعد لمدة {formatDuration(e.durationMin)}</span>,
       })),
     ...(tasks ?? [])
       .filter((t) => isOpen(t) && t.dueAt && splitDateTime(t.dueAt).date === today)
@@ -79,9 +97,10 @@ export function TodayScreen({ settings }: { settings: Settings }) {
         at: t.allDay ? null : t.dueAt!,
         title: t.title,
         icon: 'tasks' as IconName,
+        route: 'tasks/' + t.id,
         sub: (
           <>
-            <span>مهمة · {staffName(staff, t.assigneeId)}</span>
+            <span>مهمة، المسؤول: {staffName(staff, t.assigneeId)}</span>
             <PriorityPill p={t.priority} />
           </>
         ),
@@ -130,16 +149,7 @@ export function TodayScreen({ settings }: { settings: Settings }) {
             <ul class="list">
               {items.map((it) => (
                 <li key={it.key}>
-                  <div class="row">
-                    <span class="time">{it.at ? formatTime(it.at) : 'خلال اليوم'}</span>
-                    <span class="row-main">
-                      <span class="row-title">{it.title}</span>
-                      {it.sub && <span class="row-sub">{it.sub}</span>}
-                    </span>
-                    <span class="row-end">
-                      <Icon name={it.icon} />
-                    </span>
-                  </div>
+                  <ProgramRow it={it} />
                 </li>
               ))}
             </ul>
@@ -150,48 +160,6 @@ export function TodayScreen({ settings }: { settings: Settings }) {
           )}
         </section>
         <Note>بطاقات «تحتاج قرارك» و«متأخر» و«غدًا» ونسبة إنجاز الأسبوع تأتي في المرحلة الرابعة.</Note>
-      </main>
-    </>
-  );
-}
-
-// ——— المهام (عرض مبدئي) ———
-
-export function TasksScreen() {
-  const tasks = useAll('tasks');
-  const staff = useAll('staff');
-  const open = (tasks ?? []).filter(isOpen).sort((a, b) => (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'));
-  return (
-    <>
-      <Header title="المهام" />
-      <main class="content">
-        <Note>عرض مبدئي. التبويبات والبحث والفلترة والسحب للإنجاز أو التأجيل تأتي في المرحلة الثانية.</Note>
-        {tasks === undefined ? null : open.length ? (
-          <div class="card flush">
-            <ul class="list">
-              {open.map((t) => (
-                <li key={t.id}>
-                  <Row
-                    icon="tasks"
-                    title={t.title}
-                    sub={
-                      <>
-                        <PriorityPill p={t.priority} />
-                        <Due dueAt={t.dueAt} allDay={t.allDay} />
-                        <span>· {staffName(staff, t.assigneeId)}</span>
-                        <DemoPill demo={t.demo} />
-                      </>
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <Empty icon="tasks" title="لا مهام مفتوحة">
-            اضغط زر «+» لإضافة مهمة.
-          </Empty>
-        )}
       </main>
     </>
   );
@@ -219,7 +187,7 @@ export function EventsScreen() {
           [...groups.entries()].map(([date, list]) => (
             <section key={date}>
               <div class="section-title" style={{ marginBottom: '8px' }}>
-                {relativeDayLabel(date) ? `${relativeDayLabel(date)} · ` : ''}
+                {relativeDayLabel(date) ? `${relativeDayLabel(date)}، ` : ''}
                 <DateText iso={date} weekday />
               </div>
               <div class="card flush">
@@ -407,7 +375,7 @@ export function DirectivesScreen() {
     <>
       <Header title="التوجيهات" back="more" />
       <main class="content">
-        <Note>سجل التوجيهات الكامل وحالة تنفيذها تأتي في المرحلة السادسة. كل توجيه يُنشئ مهمة مسندة للموظف تلقائيًا.</Note>
+        <Note>كل توجيه يُنشئ مهمة مسندة للموظف، وتتبع حالة التوجيه حالة مهمته. السجل الكامل للتوجيهات يأتي في المرحلة السادسة.</Note>
         {directives === undefined ? null : list.length ? (
           <div class="card flush">
             <ul class="list">
@@ -416,6 +384,8 @@ export function DirectivesScreen() {
                   <Row
                     icon="send"
                     title={d.text}
+                    chevron={!!d.taskId}
+                    onClick={d.taskId ? () => go('tasks/' + d.taskId) : undefined}
                     sub={
                       <>
                         <span>إلى {staffName(staff, d.staffId)}</span>

@@ -1,16 +1,17 @@
 // الإضافة السريعة من الزر «+»: خطوتان — اختيار النوع ثم نموذج مختصر.
 
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { DateField } from '../components/DateField';
 import { Field, Group, Note, Segmented } from '../components/Form';
 import { Icon, type IconName } from '../components/Icon';
 import { Sheet } from '../components/Overlays';
+import { StaffSelect } from '../components/Pickers';
 import { combineDateTime, endOfDayISO, pad2, todayISO, type ISODate } from '../lib/dates';
 import { newId, nowISO, put } from '../lib/db';
 import { useAll } from '../lib/live';
 import { go } from '../lib/router';
 import type { Priority, Settings } from '../lib/types';
-import { quickAddBox, toast } from '../ui';
+import { quickAddBox, taskDraftBox, toast } from '../ui';
 import { useBox } from '../lib/box';
 
 type Kind = 'task' | 'event' | 'note' | 'directive';
@@ -32,6 +33,10 @@ const TITLES: Record<Kind, string> = {
 export function QuickAdd({ settings }: { settings: Settings }) {
   const open = useBox(quickAddBox);
   const [kind, setKind] = useState<Kind | null>(null);
+  // كل فتح يبدأ من اختيار النوع، أيًّا كانت طريقة الإغلاق
+  useEffect(() => {
+    if (!open) setKind(null);
+  }, [open]);
   if (!open) return null;
   const close = () => {
     quickAddBox.set(false);
@@ -94,20 +99,6 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: 'normal', label: 'عادي' },
 ];
 
-function StaffSelect({ value, onChange, withMe }: { value: string; onChange: (v: string) => void; withMe?: boolean }) {
-  const staff = (useAll('staff') ?? []).filter((s) => s.active).sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  return (
-    <select class="select" value={value} onChange={(e) => onChange(e.currentTarget.value)}>
-      {withMe ? <option value="me">أنا (المدير)</option> : <option value="">اختر الموظف</option>}
-      {staff.map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.name}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function TaskForm({ id, onDone, settings }: FormProps) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState<ISODate | ''>('');
@@ -162,6 +153,21 @@ function TaskForm({ id, onDone, settings }: FormProps) {
       <Field label="المسؤول">
         <StaffSelect value={assignee} onChange={setAssignee} withMe />
       </Field>
+      <button
+        type="button"
+        class="btn ghost"
+        onClick={() => {
+          taskDraftBox.set({ title, date, time, priority, assignee });
+          quickAddBox.set(false);
+          go('tasks/new');
+        }}
+      >
+        <Icon name="sliders" />
+        كل الحقول
+      </button>
+      <span class="field-hint" style={{ marginTop: '-12px', textAlign: 'center' }}>
+        رقم المعاملة، والجهة، والخطوات، والمرفقات
+      </span>
     </form>
   );
 }

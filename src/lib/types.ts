@@ -38,6 +38,8 @@ export interface TaskStep {
 export interface LogEntry {
   at: string;
   text: string;
+  /** تاريخ مرتبط بالسطر (مثل تاريخ التأجيل)، يُعرض بالتقويمين */
+  date?: ISODate;
 }
 
 export interface SourceRef {

@@ -44,3 +44,8 @@ export function goBack(parent: string) {
     location.replace('#/' + parent);
   }
 }
+
+/** استبدال الصفحة الحالية دون إضافة إلى سجل الرجوع (مثل الانتقال من «مهمة جديدة» إلى صفحتها بعد الحفظ). */
+export function replaceRoute(path: string) {
+  location.replace('#/' + path);
+}
